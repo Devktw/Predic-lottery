@@ -77,3 +77,34 @@ f2 = np.array([int(x[-2:]) for x in df["first"]])
 obs = np.mean(f2 == v); null = np.array([np.mean(rng.permutation(f2) == v) for _ in range(3000)])
 print(f"{'เลขท้าย 2 ตัว = 2 ตัวท้ายของรางวัลที่ 1':<44} ตรง={obs:6.1%}  p={(np.sum(null>=obs)+1)/(len(null)+1):.3f}")
 print("\nหมายเหตุ: ทดสอบหลายข้อพร้อมกัน คาดว่ามีบางข้อได้ p<0.05 จากความบังเอิญล้วนๆ (ประมาณ 1 ใน 20)")
+
+
+# ---------- รอบที่ 2: เพิ่ม "พระชนมายุ/อายุ" ตามที่ข่าวรายงาน ----------
+print("\n\n=== รอบที่ 2: ตีเลขจากพระชนมายุ (ปีที่ออก − ปีเกิด ค.ศ.) ===")
+PEOPLE = {"ร.10": (1952, 7, 28), "สมเด็จพระราชินี": (1978, 6, 3), "สมเด็จพระพันปีหลวง": (1932, 8, 12),
+          "เจ้าฟ้าสิรินธร": (1955, 4, 2), "เจ้าฟ้าจุฬาภรณ์": (1957, 7, 4),
+          "เจ้าฟ้าพัชรกิติยาภา": (1978, 12, 7), "เจ้าฟ้าทีปังกร": (2005, 4, 29)}
+fmt2 = lambda n: f"{n % 100:02d}"
+
+
+def age_cands(date, person):
+    by, bm, bd = PEOPLE[person]
+    diff = date.year - by                                       # นับเป็นพรรษา (ปีที่เท่าไร)
+    real = diff - ((date.month, date.day) < (bm, bd))           # อายุเต็มปี
+    return {fmt2(diff), fmt2(real), fmt2(diff + 1)}
+
+
+all_age = [set().union(*(age_cands(d, p) for p in PEOPLE)) for d in dates]
+perm_test(all_age, "เลขอายุของทุกพระองค์ (ทุกงวด)")
+for p in PEOPLE:
+    perm_test([age_cands(d, p) for d in dates], f"อายุ {p} (ทุกงวด)")
+print("\n— เฉพาะงวดที่อยู่ใกล้วันเกิดของพระองค์นั้น (±15 วัน)")
+for p, (by, bm, bd) in PEOPLE.items():
+    sets = []
+    for d in dates:
+        near = any(abs((dt.date(y, bm, bd) - d).days) <= 15 for y in (d.year - 1, d.year, d.year + 1))
+        sets.append(age_cands(d, p) | cands(bd, bm, by + 543) if near else set())
+    perm_test(sets, f"ใกล้วันเกิด {p}: อายุ+วัน/เดือน/ปี")
+print("\n— ข้อความข่าว: 16 มิ.ย. 2569 ออก 48 (พระชนมายุเจ้าฟ้าพัชรกิติยาภา) เช็กในข้อมูล:",
+      df.loc[df.date == "2026-06-16", "two"].tolist(), age_cands(dt.date(2026, 6, 16), "เจ้าฟ้าพัชรกิติยาภา"))
+print("จำนวนการทดสอบรอบนี้ ~16 ข้อ → เกณฑ์ Bonferroni p<0.003 ถึงจะเชื่อได้")
