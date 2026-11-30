@@ -5,6 +5,7 @@ import lightgbm as lgb
 import os
 from data import load_draws, astro_features, belief_features
 from celebs import celeb_maps, digit_feats
+from events import event_maps
 
 warnings.filterwarnings("ignore")
 torch.manual_seed(0); np.random.seed(0)
@@ -14,7 +15,8 @@ df = load_draws()
 MODE = os.environ.get("FEATURES", "all")   # astro | belief | all
 fa, fb = astro_features(df["date"]), belief_features(df["date"])
 fc = digit_feats(celeb_maps(df["date"]))
-A = {"astro": fa, "belief": fb, "celeb": fc, "all": np.hstack([fa, fb]), "everything": np.hstack([fa, fb, fc])}[MODE]
+fe = digit_feats(event_maps(df["date"]))
+A = {"astro": fa, "belief": fb, "celeb": fc, "all": np.hstack([fa, fb]), "event": fe, "everything": np.hstack([fa, fb, fc, fe])}[MODE]
 print("ชุด feature:", MODE, A.shape[1], "คอลัมน์")
 T, U = df["tens"].values, df["units"].values
 n = len(df)
