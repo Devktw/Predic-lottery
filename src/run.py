@@ -2,14 +2,18 @@
 import sys, warnings
 import numpy as np, torch, torch.nn as nn
 import lightgbm as lgb
-from data import load_draws, astro_features
+import os
+from data import load_draws, astro_features, belief_features
 
 warnings.filterwarnings("ignore")
 torch.manual_seed(0); np.random.seed(0)
-LAG, N_TEST, STEP = 8, 120, 20
+LAG, N_TEST, STEP = 8, int(os.environ.get('NTEST', 120)), 20
 
 df = load_draws()
-A = astro_features(df["date"])
+MODE = os.environ.get("FEATURES", "all")   # astro | belief | all
+fa, fb = astro_features(df["date"]), belief_features(df["date"])
+A = {"astro": fa, "belief": fb, "all": np.hstack([fa, fb])}[MODE]
+print("ชุด feature:", MODE, A.shape[1], "คอลัมน์")
 T, U = df["tens"].values, df["units"].values
 n = len(df)
 print(f"จำนวนงวด {n}  ช่วง {df.date.min().date()} ถึง {df.date.max().date()}  ทดสอบ {N_TEST} งวดสุดท้าย")
